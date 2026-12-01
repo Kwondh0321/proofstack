@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { TraceEventCard } from "../../../components/trace-event-card";
+import { TracePagination } from "../../../components/trace-pagination";
 import { getTrace } from "../../../lib/proofstack-api";
 
 export const metadata: Metadata = { title: "Trace detail" };
@@ -64,18 +65,11 @@ export default async function TraceDetailPage({
         ))}
       </section>
 
-      {result.data.nextCursor ? (
-        <Link
-          className="secondary-action"
-          href={`/traces/${encodeURIComponent(traceId)}?cursor=${encodeURIComponent(result.data.nextCursor)}`}
-        >
-          Next page
-        </Link>
-      ) : cursor ? (
-        <Link className="secondary-action" href={`/traces/${encodeURIComponent(traceId)}`}>
-          Back to first page
-        </Link>
-      ) : null}
+      <TracePagination
+        hasPreviousPage={Boolean(cursor)}
+        nextCursor={result.data.nextCursor}
+        traceId={traceId}
+      />
     </div>
   );
 }

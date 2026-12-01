@@ -298,6 +298,12 @@ h2 {
   padding: 10px 14px;
 }
 
+.trace-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
 .primary-nav a:focus-visible,
 .primary-action:focus-visible,
 .secondary-action:focus-visible,
