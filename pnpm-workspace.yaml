@@ -19,9 +19,12 @@ catalog:
   "protobufjs": 8.6.6
   "typescript": 6.0.3
   "vitest": 4.1.12
-  "zod": 4.4.3
+  "zod": 4.6.6
 
 overrides:
+  # Keep each fast-uri consumer on its existing major version.
+  "fast-uri@3": 3.1.9
+  "fast-uri@4": 4.2.3
   # GHSA-rxp7-6hxx-x8q5: preserve the rate-limit plugin's compatible 10.x range.
   # Reinspect this edge when advancing the rate-limit plugin.
   "@fastify/rate-limit@11.2.0>ip-address": 10.7.4
