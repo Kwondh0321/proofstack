@@ -516,7 +516,14 @@ function runLocalProvider(profile: ModelEvaluatorProfile, namespace: string) {
 export async function runModelAssuranceControlFlow(
   options: ModelAssuranceControlFlowOptions,
 ): Promise<ModelAssuranceControlFlowSummary> {
-  const harness = await createModelAssuranceRepositoryTestHarness(options.namespace);
+  // Service-backed acceptance uses a live clock; build its synthetic declarations
+  // with the same finite horizon as the assessment before deriving exact references.
+  const harness = await createModelAssuranceRepositoryTestHarness(
+    options.namespace,
+    options.assessmentValidUntil === undefined
+      ? {}
+      : { independenceValidUntil: options.assessmentValidUntil },
+  );
   const scope = harness.evaluation.scope;
   for (const fixture of harness.evaluation.records) {
     await publishEvaluationFixture(options, fixture);

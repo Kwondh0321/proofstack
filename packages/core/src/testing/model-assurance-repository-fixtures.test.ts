@@ -6,10 +6,29 @@ import {
 } from "@proofstack/contracts";
 import { describe, expect, it } from "vitest";
 import { CreateModelAssuranceAssessment } from "../evaluation/create-model-assurance-assessment.js";
+import { compareEvaluatorIndependence } from "../evaluation/model-assurance-independence.js";
 import { FixedClock } from "./fixed-clock.js";
 import { createModelAssuranceRepositoryTestHarness } from "./model-assurance-repository-fixtures.js";
 
 describe("model-assurance repository fixtures", () => {
+  it("keeps synthetic declarations current after the historical fixture expires", async () => {
+    const validUntil = "2026-12-03T00:00:00.000Z";
+    const harness = await createModelAssuranceRepositoryTestHarness("assurance_live", {
+      independenceValidUntil: validUntil,
+    });
+    const declarations = harness.records
+      .filter((fixture) => fixture.kind === "independence_declaration")
+      .map(({ record }) => record);
+    expect(declarations.map((record) => record.validUntil)).toEqual([validUntil, validUntil]);
+    expect(
+      compareEvaluatorIndependence(declarations[0], declarations[1], "2026-12-02T00:00:00.000Z")
+        .status,
+    ).toBe("independent");
+    expect(compareEvaluatorIndependence(declarations[0], declarations[1], validUntil)).toEqual({
+      reasons: ["declaration_not_current"],
+      status: "unverifiable",
+    });
+  });
   it.each(["pg_nested_assessment_disagreement", "pg_assurance_corrupt_0123456789ab"])(
     "retains valid artifact identities for the native namespace %s",
     async (namespace) => {
