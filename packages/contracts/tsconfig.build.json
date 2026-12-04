@@ -3,6 +3,8 @@
   "compilerOptions": {
     "declaration": true,
     "declarationMap": true,
+    // Zod's public declarations use the standard Web URL type.
+    "lib": ["DOM", "ES2022"],
     "noEmit": false,
     "outDir": "dist",
     "sourceMap": true,

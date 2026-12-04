@@ -104,6 +104,7 @@ function principal(scope: Assessment["scope"]): PrincipalContext {
 
 export async function createModelAssuranceRepositoryTestHarness(
   namespace: string,
+  options: { readonly independenceValidUntil?: string } = {},
 ): Promise<ModelAssuranceRepositoryTestHarness> {
   const evaluation = createEvaluationRepositoryTestHarness(namespace);
   for (const value of evaluation.records) {
@@ -191,6 +192,9 @@ export async function createModelAssuranceRepositoryTestHarness(
     "evaluation-independence-definition-v1.json",
   );
   independenceDefinition.independenceDeclarationId = `ind_${namespace}_primary_v1`;
+  if (options.independenceValidUntil !== undefined) {
+    independenceDefinition.validUntil = options.independenceValidUntil;
+  }
   independenceDefinition.subject = {
     evaluator: {
       definitionSha256: evaluator.definitionSha256,
@@ -457,6 +461,9 @@ export async function createModelAssuranceRepositoryTestHarness(
     "evaluation-independence-definition-v1.json",
   );
   criticIndependenceDefinition.independenceDeclarationId = `ind_${namespace}_critic_v1`;
+  if (options.independenceValidUntil !== undefined) {
+    criticIndependenceDefinition.validUntil = options.independenceValidUntil;
+  }
   criticIndependenceDefinition.subject = {
     evaluator: structuredClone(critiqueDefinition.evaluator),
     modelProfile: structuredClone(critiqueDefinition.modelProfile),
