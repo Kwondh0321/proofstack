@@ -155,6 +155,7 @@ export * from "./release/release-decision-input-graph-validation.js";
 export {
   InvalidReleaseDecisionRecordError,
   validateReleaseDecisionRecord,
+  validateReleaseDecisionRecordWithInput,
 } from "./release/release-decision-record-validation.js";
 export {
   type CapturedReleaseIdentityOperation,
