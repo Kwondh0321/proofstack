@@ -69,6 +69,7 @@ interface StatementRow extends QueryResultRow {
 }
 
 const PRIVATE_RELEASE_AUTHORITY_TABLES = [
+  "proofstack_release_decisions",
   "proofstack_release_selection_publications",
   "proofstack_release_reviewer_publications",
   "proofstack_release_decision_inputs",

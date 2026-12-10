@@ -159,6 +159,7 @@ describe("migration inspection", () => {
         "0071_authenticated_release_selection_publication",
         "0072_qualify_installer_role_catalogs",
         "0073_authenticated_release_reviewer_publication",
+        "0074_release_decision_history",
       ],
     });
   });

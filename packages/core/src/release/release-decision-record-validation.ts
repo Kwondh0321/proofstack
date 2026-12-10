@@ -104,10 +104,8 @@ function verifyOriginalInput(record: ReleaseDecision, raw: unknown): void {
 
 export interface HistoricalReleaseDecisionReaders
   extends Pick<ReleaseDecisionInputRepository, "findReleaseDecisionInput"> {
-  findReleaseDecision(
-    scope: EvidenceScope,
-    reference: ReleaseDecisionReference,
-  ): Promise<ReleaseDecision | null>;
+  /** Returns null for absence. Stored row bodies are untrusted until validation. */
+  findReleaseDecision(scope: EvidenceScope, reference: ReleaseDecisionReference): Promise<unknown>;
 }
 
 /** Read after scope authorization. Verifies planning witnesses, not evaluation or current authority. */

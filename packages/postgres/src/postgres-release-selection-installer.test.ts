@@ -96,6 +96,11 @@ if (
   currentSchema.observations.length !== 3
 )
   throw new Error("Invalid current native schema fixture");
+const historyMigration = (await loadBundledMigrations()).find(
+  (item) => item.id === "0074_release_decision_history",
+);
+if (!historyMigration) throw new Error("Missing bundled decision history migration");
+const historyLedgerRow = { id: historyMigration.id, checksum: historyMigration.checksum };
 function fixture(name = "selection_new") {
   const captured = wire.cases.find((value) => value.name === name);
   if (!captured) throw new Error("Missing native case");
@@ -109,7 +114,10 @@ function fixture(name = "selection_new") {
         observation.sql ===
         "SELECT id, checksum FROM public.proofstack_schema_migrations ORDER BY id"
       )
-        return { ...structuredClone(observation), rows: structuredClone(currentSchema.migrations) };
+        return {
+          ...structuredClone(observation),
+          rows: [...structuredClone(currentSchema.migrations), historyLedgerRow],
+        };
       const current = currentSchema.observations.find(
         (item) =>
           item.sql.slice(0, item.sql.indexOf("FROM")) ===
