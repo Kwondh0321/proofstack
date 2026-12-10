@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   ReleaseDecisionVerificationBudget,
   ReleaseDecisionVerificationBudgetError,
@@ -32,6 +32,17 @@ describe("one aggregate release decision verification admission", () => {
     expect(() => meter.observe({}, "approval", 2)).toThrow(
       expect.objectContaining({ reason: "invalid_observation" }),
     );
+  });
+  it("rejects a history over the remaining record allowance before inspecting its contents", () => {
+    const meter = new ReleaseDecisionVerificationBudget(limits);
+    meter.observe({});
+    const inspect = vi.fn(() => []);
+    const history = new Proxy({}, { ownKeys: inspect });
+    expect(() => meter.observe(history, "metadata", 3)).toThrow(
+      expect.objectContaining({ reason: "record_limit" }),
+    );
+    expect(inspect).not.toHaveBeenCalled();
+    expect(() => meter.snapshot()).toThrow(expect.objectContaining({ reason: "record_limit" }));
   });
   it("preserves the first owning source failure and cannot publish usage after a caught read error", () => {
     const meter = new ReleaseDecisionVerificationBudget(limits);
