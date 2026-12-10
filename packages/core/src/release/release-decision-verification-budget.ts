@@ -71,14 +71,15 @@ export class ReleaseDecisionVerificationBudget {
         (kind === "approval" && normalizedRecords !== 1)
       )
         throw new TypeError("Invalid normalized observation count");
+      // An already over-budget history needs no canonicalization.
+      if (normalizedRecords > this.limits.maxAcquisitionRecords - this.usage.records)
+        throw new ReleaseDecisionVerificationBudgetError("record_limit");
       const bytes = encodeEvaluationCanonicalJson(record).byteLength;
       const next = {
         records: this.usage.records + normalizedRecords,
         recordBytes: this.usage.recordBytes + bytes,
         approvalRecords: this.usage.approvalRecords + (kind === "approval" ? 1 : 0),
       };
-      if (next.records > this.limits.maxAcquisitionRecords)
-        throw new ReleaseDecisionVerificationBudgetError("record_limit");
       if (next.recordBytes > this.limits.maxAcquisitionRecordBytes)
         throw new ReleaseDecisionVerificationBudgetError("byte_limit");
       if (next.approvalRecords > this.limits.maxApprovalRecords)
