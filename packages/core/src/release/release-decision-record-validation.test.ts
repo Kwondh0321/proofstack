@@ -9,12 +9,16 @@ import {
   ReleaseDecisionDefinitionSchema,
   ReleaseDecisionInputSchema,
 } from "@proofstack/contracts";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { MemoryReleaseDecisionInputRepository } from "../testing/memory-release-decision-input-repository.js";
+import { releaseDecisionInputRepositoryFixture } from "../testing/release-decision-input-repository-fixtures.js";
 import {
   InvalidReleaseDecisionRecordError,
+  readHistoricalReleaseDecision,
   validateReleaseDecisionRecord,
   validateReleaseDecisionRecordWithInput,
 } from "./release-decision-record-validation.js";
+import { ReleaseDecisionVerificationBudget } from "./release-decision-verification-budget.js";
 
 type Vector = {
   name: string;
@@ -177,5 +181,112 @@ describe("historical release decision binding to the original input", () => {
     expect(() => validateReleaseDecisionRecordWithInput(changed)).toThrow(
       InvalidReleaseDecisionRecordError,
     );
+  });
+});
+
+async function historicalReadFixture() {
+  const base = firstFixture();
+  const graph = releaseDecisionInputRepositoryFixture("historical", base.expected.scope);
+  const { request } = graph;
+  const policies = request.evaluations.map((plan, index) => {
+    const owner = graph.policies[index];
+    const template = base.record.policies[index];
+    if (!owner || template?.state !== "evaluated") throw new Error("Missing policy fixture");
+    return {
+      ...template,
+      mode: plan.mode,
+      policy: plan.request.policy,
+      request: {
+        evaluationRequestId: plan.request.evaluationRequestId,
+        definitionSha256: plan.requestSha256,
+      },
+      ruleCount: owner.rules.length,
+      rules: owner.rules.map((rule, ruleIndex) => ({
+        ruleId: rule.ruleId,
+        ruleIndex,
+        predicateKind: rule.predicate.kind,
+        nonWaivable: rule.nonWaivable,
+        originalOutcome: "indeterminate" as const,
+        status: "unresolved" as const,
+        reason: "evidence_indeterminate" as const,
+        supportingApprovals: [],
+      })),
+    };
+  });
+  const exact = rehashDecision(base, {
+    candidate: request.candidate,
+    selection: request.selection,
+    input: {
+      decisionInputRequestId: request.decisionInputRequestId,
+      definitionSha256: request.definitionSha256,
+    },
+    disposition: "hold",
+    policies,
+  });
+  const inputs = new MemoryReleaseDecisionInputRepository();
+  await inputs.publishReleaseDecisionInput(graph);
+  const readers = {
+    findReleaseDecision: vi.fn(async () => structuredClone(exact.record)),
+    findReleaseDecisionInput: vi.fn(inputs.findReleaseDecisionInput.bind(inputs)),
+  };
+  const budget = new ReleaseDecisionVerificationBudget(request.verificationLimits);
+  return { exact, readers, budget, read: { ...exact.expected, readers, budget } };
+}
+
+describe("historical release decision owning read", () => {
+  it("uses the same exact scope and verification budget to retrieve the validated original graph", async () => {
+    const { exact, readers, read, budget } = await historicalReadFixture();
+    await expect(readHistoricalReleaseDecision(read)).resolves.toEqual(exact.record);
+    expect(readers.findReleaseDecision).toHaveBeenCalledExactlyOnceWith(read.scope, read.reference);
+    expect(readers.findReleaseDecisionInput).toHaveBeenCalledExactlyOnceWith(
+      read.scope,
+      exact.record.input.decisionInputRequestId,
+      budget,
+    );
+    expect(budget.snapshot().records).toBeGreaterThan(2);
+  });
+
+  it("returns absence without input reads only when the decision is missing", async () => {
+    const { read, readers } = await historicalReadFixture();
+    await expect(
+      readHistoricalReleaseDecision({
+        ...read,
+        readers: { ...readers, findReleaseDecision: async () => null },
+      }),
+    ).resolves.toBeNull();
+    expect(readers.findReleaseDecisionInput).not.toHaveBeenCalled();
+  });
+
+  it("taints the verification budget when the retained original input is missing", async () => {
+    const { read, readers, budget } = await historicalReadFixture();
+    readers.findReleaseDecisionInput.mockResolvedValue(null);
+    await expect(readHistoricalReleaseDecision(read)).rejects.toMatchObject({
+      reason: "source_read_failed",
+    });
+    expect(() => budget.snapshot()).toThrow();
+  });
+
+  it("rejects a different decision scope before requesting its original input", async () => {
+    const { read, readers } = await historicalReadFixture();
+    await expect(
+      readHistoricalReleaseDecision({
+        ...read,
+        scope: { ...read.scope, projectId: "other_project" },
+      }),
+    ).rejects.toMatchObject({ reason: "source_read_failed" });
+    expect(readers.findReleaseDecisionInput).not.toHaveBeenCalled();
+  });
+
+  it("rejects a substituted rule in a validly hashed decision", async () => {
+    const { exact, read, readers } = await historicalReadFixture();
+    const policies = structuredClone(exact.record.policies);
+    const member = policies[0];
+    if (member?.state !== "evaluated" || !member.rules[0]) throw new Error("Missing rule fixture");
+    member.rules[0].nonWaivable = !member.rules[0].nonWaivable;
+    const changed = rehashDecision(exact, { policies });
+    readers.findReleaseDecision.mockResolvedValue(changed.record);
+    await expect(
+      readHistoricalReleaseDecision({ ...read, ...changed.expected }),
+    ).rejects.toMatchObject({ reason: "source_read_failed" });
   });
 });
