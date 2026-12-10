@@ -153,6 +153,10 @@ export * from "./release/release-approval-repository.js";
 export * from "./release/release-decision-input-repository.js";
 export * from "./release/release-decision-input-graph-validation.js";
 export {
+  InvalidReleaseDecisionRecordError,
+  validateReleaseDecisionRecord,
+} from "./release/release-decision-record-validation.js";
+export {
   type CapturedReleaseIdentityOperation,
   type CapturedReleaseIdentityState,
   InvalidCapturedReleaseIdentityError,
