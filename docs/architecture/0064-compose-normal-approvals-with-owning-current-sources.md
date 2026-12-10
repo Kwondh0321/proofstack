@@ -2,6 +2,11 @@
 
 Status: implementation prerequisite; Workflow 2 checkpoint 4 remains open.
 
+Implementation status note, 2026-10-27: the normal reference has an unresolved current-authorization
+finding and two preserved failing regression cases. The decision below states intended boundaries,
+not evidence that every boundary is implemented correctly. No new acceptance is recorded; see
+the [completion checklist](../development/completion-checklist.md). The historical decision is retained.
+
 ## Context
 
 The original approval-subject reader recomputes an owning completed policy evaluation, but cannot

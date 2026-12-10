@@ -1,10 +1,15 @@
 # Capability roadmap
 
 Status: working sequence  
-Last reviewed: 2026-09-07
+Status reconciled: 2026-10-27 (documentation review; no new stage acceptance)
 
 This roadmap is ordered by dependency and risk, not calendar promises. A later capability must not
 pull an earlier one into production before its acceptance gates pass.
+
+The [current completion checklist](../development/completion-checklist.md) distinguishes accepted
+checkpoints, partial implementation, failed/interrupted verification and remaining dependencies.
+Workflow 2 remains 3/7 accepted checkpoints (42.9% by count); checkpoint 4 and Scale acceptance
+remain open. Component coverage and documentation updates do not establish stage completion.
 
 ## Foundation 1: trustworthy skeleton
 

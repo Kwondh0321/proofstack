@@ -39,6 +39,11 @@ evaluating, governing, and safely releasing AI agents.
 > The SDK is not published to a package registry. Console sign-in integration, approval, decision,
 > and release gates are intentionally not represented as complete.
 
+Development status (2026-10-27): Workflow 2 has 3/7 accepted checkpoints. The synthetic normal
+approval reference has an unresolved correctness finding and is not accepted approval authority.
+See the [completion checklist](docs/development/completion-checklist.md) for the remaining work
+and the distinction between component passes, full-check failures and interrupted runs.
+
 ## Why ProofStack
 
 Agent teams need more than logs and dashboards. They need inspectable evidence for five questions:
@@ -112,7 +117,7 @@ flowchart LR
 
 The memory adapter keeps the quickstart dependency-free. The PostgreSQL adapter is the durable
 option: migration integrity, database-enforced tenant isolation, immutable evidence, atomic
-evidence/outbox writes, and ten isolated least-privilege runtime roles are covered by real
+evidence/outbox writes, and separate least-privilege runtime roles are covered by real
 PostgreSQL tests. The experimental API-key mode is end-to-end functional for workloads. The OIDC
 browser API is functional with server-side bindings and sessions; provider deployment validation
 and operator console sign-in integration remain unfinished. Artifact lifecycle and

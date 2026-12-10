@@ -12,6 +12,10 @@ changes and explicit boundaries matter more than feature count.
    integration, evaluation, or release-control work.
 5. Open an issue before a broad change when the desired behavior or ownership boundary is unclear.
 
+Consult the [completion checklist](docs/development/completion-checklist.md) before depending on
+unfinished release-control components. It records current blockers separately from historical
+stage acceptances; a successful component suite does not close a checkpoint.
+
 Security vulnerabilities must follow [SECURITY.md](SECURITY.md), not the public issue tracker.
 
 ## Local setup
@@ -19,7 +23,7 @@ Security vulnerabilities must follow [SECURITY.md](SECURITY.md), not the public 
 Requirements:
 
 - Node.js 24 or newer, matching `.nvmrc` when possible.
-- pnpm 11 or newer. The exact package-manager version is declared in `package.json`.
+- Use the exact pnpm version declared by `packageManager` in `package.json` (currently 11.24.0).
 
 ```bash
 pnpm install --frozen-lockfile
@@ -28,6 +32,13 @@ pnpm check
 
 `pnpm check` is the local equivalent of the required CI quality gate: formatting, linting, type
 checking, unit tests with coverage, and production builds.
+
+It does not run every PostgreSQL/S3-backed integration or clean-checkout contributor path, and it
+does not run CodeQL. Current CI defines 13 independent jobs, with CodeQL in the separate Security
+workflow and dependency review conditional on pull requests. Follow the applicable entry audit's
+full acceptance gates before claiming a checkpoint complete. Record the actual source identity
+and distinguish clean-commit checks from pre-commit working-tree checks, failures, interruptions,
+skips and unrun suites. A past pass is not a fresh check of a later change.
 
 `pnpm test` schedules one package task at a time, while preserving each suite's own worker settings,
 per-test timeouts, and coverage thresholds. This avoids multiplying CPU-sized test-worker pools

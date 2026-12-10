@@ -5,6 +5,12 @@ The explicit `MemoryReleaseSelectionInstallerReference` now implements
 reviewer administration and original-reviewer withdrawal. This is a synthetic process-local
 service reference; Workflow 2 checkpoint 4 remains open.
 
+Current verification status (2026-10-27): a current-authorization handling defect remains
+unresolved, with two failing regression cases preserved in the working tree. The earlier
+442-test component pass does not establish correctness of those cases. The latest full local
+check was interrupted, and no correction or subsequent full pass is recorded. Treat the
+requirements below separately from accepted behavior; see the [completion checklist](completion-checklist.md).
+
 The service authenticates OIDC cookie/CSRF, scope and current `approval:decide` before reading the
 strict original approval intent. Requests cannot supply principals, authentication receipts,
 authority records, clocks or readers. Only `normal_approval` is admitted. The exact original
@@ -18,8 +24,9 @@ of authority conflicts, role/group eligible and explicitly `synthetic_reference`
 self-issued or substituted by generic login roles. Policy authors are excluded; candidate-author
 exclusion follows the original predicate.
 
-Selection authority evidence and all reviewer basis occurrences use actual authenticated
-`artifact:read` authorization and the existing AES-GCM reader. Missing, corrupted, expired,
+Selection authority evidence and reviewer basis occurrences invoke the existing AES-GCM reader
+with a captured authenticated context. Complete current-authorization handling is not established
+because of the unresolved finding above. Missing, corrupted, expired,
 wrong-scope or changing catalogs/content reject the operation. Repeated content is charged for
 each occurrence. The aggregate encrypted-byte reservation is 16 MiB including format overhead;
 the shared bounded record/byte/approval meter additionally counts full catalogs and repeated
@@ -28,8 +35,9 @@ Content integrity is not a certification of reviewer expertise or arbitrary pros
 
 After content I/O, current source and catalog/ownership/retention checks repeat on the same private
 tentative state. The actual record, original safe authentication profile and canonical source/profile
-intents commit with one compare-and-replace. A competing identity, selection, reviewer, artifact or
-subject owner mutation rejects the entire tentative action. No detached observation report
+intents use one compare-and-replace. Competing owner mutations after the tentative state is
+captured are checked by that state comparison; this does not establish correctness for every
+authorization change before capture. No detached observation report
 authorizes a later write. Requested validity cannot exceed known selection/policy/reviewer/basis
 windows. Current login and expiry are checked again before the final synchronous state swap.
 
