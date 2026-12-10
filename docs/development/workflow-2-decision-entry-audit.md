@@ -9,6 +9,10 @@
   [ADR-0036](../architecture/0036-bind-decisions-to-current-selection-and-reviewer-authority.md)
 - Checkpoint 4 implementation and acceptance: open; Workflow 2 remains 3/7 accepted checkpoints
 
+Current status reconciliation, 2026-10-27: the [completion checklist](completion-checklist.md)
+records the unresolved normal-reference finding, two failing regressions and failed/interrupted
+full checks. This note does not replace the dated entry decision or constitute an exit audit.
+
 ## Entry decision and verified dependency
 
 Accountable decisions and scoped approvals may begin after this entry's own publication gate.
@@ -102,10 +106,10 @@ inventories explicitly and prove serialized headroom before accepting those cont
 
 ## Required approval and exception authority
 
-The [authenticated normal review reference](workflow-2-normal-approval-reference.md) composes actual
-OIDC actions, original owning evaluation, current selection/policy/reviewer and authorized encrypted
-basis reads within one synthetic owner. Known-rule exceptions, native guarded composition and the
-checkpoint exit audit remain open.
+The [authenticated normal review reference](workflow-2-normal-approval-reference.md) composes
+OIDC actions, original owning evaluation, selection/policy/reviewer and encrypted basis reads within
+one synthetic owner. Its current-authorization finding, known-rule exceptions, native guarded
+composition and the checkpoint exit audit remain open.
 
 The [owning original approval-subject reader](workflow-2-owned-approval-subject.md) derives C3
 job identity from the original request and recomputes complete sealed evidence. Current selection,

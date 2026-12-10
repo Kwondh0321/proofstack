@@ -2,9 +2,13 @@
 
 [English](workflow-2-decision-entry-audit.md) | [한국어](workflow-2-decision-entry-audit.ko.md)
 
+현재 상태 대조(2026-10-27): [완료 체크리스트](completion-checklist.ko.md)에 정상 승인 참조의
+미해결 문제·실패 회귀 검사 두 개·전체 검사 실패와 중단을 기록했습니다. 이 주석은 과거 진입
+결정이나 별도의 종료 감사를 대신하지 않습니다.
+
 [인증된 정상 검토 참조 구현](workflow-2-normal-approval-reference.ko.md)은 실제 OIDC 행위,
-원래 소유 평가, 현재 선택·정책·검토자와 권한이 확인된 암호화 근거 읽기를 하나의 합성
-소유 상태에 연결합니다. 예외·PostgreSQL 가드 구성·체크포인트 종료 감사는 남아 있습니다.
+원래 소유 평가, 선택·정책·검토자와 암호화 근거 읽기를 하나의 합성 소유 상태에 연결합니다.
+현재 권한 처리의 미해결 문제, 예외·PostgreSQL 가드 구성·체크포인트 종료 감사는 남아 있습니다.
 
 [원래 승인 대상 조회기](workflow-2-owned-approval-subject.ko.md)는 원래 요청에서 C3 작업을
 찾고 전체 봉인 자료를 재계산합니다. 현재 선택·검토자·근거 권한과 실제 인증·가드

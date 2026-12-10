@@ -2,6 +2,11 @@
 
 [English](README.md) | [한국어](README.ko.md)
 
+개발 상태(2026-10-27): Workflow 2는 체크포인트 3/7을 승인했습니다. 합성 정상 승인 참조에는
+미해결 정확성 문제가 있어 승인 권한 구현으로 수용되지 않았습니다.
+[완료 체크리스트](docs/development/completion-checklist.ko.md)에서 남은 작업과 구성요소 통과·
+전체 검사 실패·중단 기록의 차이를 확인할 수 있습니다.
+
 [![CI](https://github.com/Kwondh0321/proofstack/actions/workflows/ci.yml/badge.svg)](https://github.com/Kwondh0321/proofstack/actions/workflows/ci.yml)
 
 ProofStack은 AI 에이전트를 관찰하고, 재현하고, 평가하고, 통제하며, 안전하게 출시하기
@@ -111,7 +116,7 @@ flowchart LR
 
 메모리 어댑터는 의존성 없는 빠른 시작을 제공합니다. PostgreSQL 어댑터는 영속 저장
 선택지이며, 마이그레이션 무결성, 데이터베이스 수준 테넌트 격리, 불변 증거,
-증거·아웃박스 원자적 기록, 서로 격리된 열 개의 최소 권한 런타임 역할을 실제 PostgreSQL
+증거·아웃박스 원자적 기록, 서로 격리된 최소 권한 런타임 역할을 실제 PostgreSQL
 테스트로 검증합니다. 실험적 API 키 모드는 워크로드에 대해 엔드투엔드로 작동합니다.
 OIDC 브라우저 API도 서버 측 바인딩과 세션을 사용해 작동하지만, 실제 공급자 배포 검증과
 운영자 콘솔 로그인 연동은 아직 완료되지 않았습니다. Artifact lifecycle과
