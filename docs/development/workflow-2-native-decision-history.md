@@ -10,7 +10,10 @@ UTF-8 preimage must match both the JSON and the stored SHA-256.
 The supplied-client reader uses one already-authorized PostgreSQL transaction to obtain the
 decision and its original input graph. It checks the exact reference, planned evaluations and
 ordered rule inventory using the existing verification budget. A missing decision returns
-`null`. A mismatched digest, missing retained input or altered graph fails verification.
+`null`. A mismatched digest, missing retained input or altered graph fails verification. For an
+evaluated finding, the reader resolves the original job by its request and recomputes its sealed
+result at the decision cut. Every retained original rule outcome must match. Unavailable findings
+retain their historical state even if an evaluation completed later.
 
 The native integration suite uses an isolated PostgreSQL database and fixture inserts to exercise
 tenant collisions, row isolation, immutable history, wrong canonical material and missing inputs.
