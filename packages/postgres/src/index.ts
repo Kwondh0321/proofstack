@@ -92,6 +92,7 @@ export {
   type PostgresDecisionRequestReservation,
 } from "./postgres-release-decision-reservations.js";
 export { readPostgresHistoricalReleaseDecisionOnClient } from "./postgres-release-decision-reader.js";
+export { readGuardedReleaseDecisionPublisherSourcesOnClient } from "./postgres-release-decision-publisher-sources.js";
 export {
   PostgresReleaseDecisionInputRepository,
   readPostgresReleaseDecisionInputOnClient,

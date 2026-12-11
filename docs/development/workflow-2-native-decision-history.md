@@ -22,6 +22,13 @@ and its event in a single SQL statement. An outbox key collision rolls back that
 exact retry verifies the retained event before returning the first receipt. The adapter requires
 the caller's exact READ COMMITTED scope and a separately authorized, guarded publication context.
 
+The publisher source reader rechecks the original OIDC session or private service credential and
+holds its guards on the same client. It locks and reads the exact original input and complete
+installation target selection, checks the active publisher list and candidate target, and rejects
+candidate or policy authors as publishers. This step requires a valid input and live credential at
+the captured native cut. Evaluator independence, current approval and control authority, and the
+final guarded publication are separate requirements.
+
 The native integration suite uses an isolated PostgreSQL database and fixture inserts to exercise
 tenant collisions, row isolation, immutable history, wrong canonical material and missing inputs.
 Production publication still requires the guarded publisher, canonical outbox intent, owning
