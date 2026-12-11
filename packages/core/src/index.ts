@@ -152,6 +152,10 @@ export * from "./release/release-reviewer-authority-repository.js";
 export * from "./release/release-approval-repository.js";
 export * from "./release/release-decision-input-repository.js";
 export * from "./release/release-decision-input-graph-validation.js";
+export {
+  buildReleaseDecisionOutboxIntent,
+  releaseDecisionPublicationRetryIntent,
+} from "./release/release-decision-publication-intent.js";
 export { verifyHistoricalReleaseDecisionEvaluations } from "./release/historical-release-decision-evaluations.js";
 export {
   type HistoricalReleaseDecisionReaders,
