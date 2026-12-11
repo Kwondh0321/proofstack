@@ -105,7 +105,7 @@ function fixture(name = "selection_new") {
   const captured = wire.cases.find((value) => value.name === name);
   if (!captured) throw new Error("Missing native case");
   const example = structuredClone(captured),
-    observations = example.queries.map((index) => {
+    observations = example.queries.map<Observation>((index) => {
       const observation = wire.observations[index];
       if (!observation) throw new Error("Missing native observation index");
       if (observation.sql.startsWith("SELECT 'table' AS kind"))

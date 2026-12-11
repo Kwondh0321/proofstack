@@ -155,6 +155,7 @@ const TENANT_TABLES = [
   "proofstack_release_decision_input_plans",
   "proofstack_release_decision_input_sources",
   "proofstack_release_decision_inputs",
+  "proofstack_release_decisions",
   "proofstack_release_policies",
   "proofstack_release_policy_lifecycle_events",
   "proofstack_release_policy_lineage",
