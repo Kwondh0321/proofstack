@@ -39,7 +39,7 @@ function rawRecord(definition: ReleaseDecisionDefinition) {
   };
 }
 
-async function fixture(namespace: string) {
+async function fixture(namespace: string, evaluatedWithoutEvidence = false) {
   const scope = {
     tenantId: `tenant_hd_${run}_${namespace}`,
     projectId: `project_hd_${run}`,
@@ -69,6 +69,30 @@ async function fixture(namespace: string) {
       },
     })),
   };
+  if (evaluatedWithoutEvidence) {
+    const stored = definition.policies[0];
+    const policy = graph.policies[0];
+    const template = seed.policies[0];
+    if (!stored || !policy || template?.state !== "evaluated")
+      throw new Error("Missing evaluated decision fixture");
+    definition.policies[0] = {
+      ...template,
+      policy: stored.policy,
+      request: stored.request,
+      mode: stored.mode,
+      ruleCount: policy.rules.length,
+      rules: policy.rules.map((rule, ruleIndex) => ({
+        ruleId: rule.ruleId,
+        ruleIndex,
+        predicateKind: rule.predicate.kind,
+        originalOutcome: "indeterminate",
+        nonWaivable: rule.nonWaivable,
+        status: "unresolved",
+        reason: "evidence_indeterminate",
+        supportingApprovals: [],
+      })),
+    };
+  }
   return {
     scope,
     definition,
@@ -128,6 +152,23 @@ beforeAll(async () => {
 afterAll(async () => pool.end());
 
 describe("native historical release decision read", () => {
+  it("rejects an evaluated finding when the owning job was never recorded", async () => {
+    const entry = await fixture("missingjob", true);
+    await insert(pool, entry);
+    await scoped(entry.scope, async (client) => {
+      await expect(
+        readPostgresHistoricalReleaseDecisionOnClient(
+          client,
+          entry.scope,
+          entry.reference,
+          entry.budget(),
+        ),
+      ).rejects.toMatchObject({
+        reason: "source_read_failed",
+        cause: { reason: "original_unavailable" },
+      });
+    });
+  });
   it("retains its owning transaction and reads only the exact scope despite colliding decision IDs", async () => {
     const [one, two, three] = await Promise.all([fixture("one"), fixture("two"), fixture("three")]);
     await Promise.all([insert(pool, one), insert(pool, two), insert(pool, three)]);

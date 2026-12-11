@@ -3,18 +3,25 @@ import {
   InvalidReleaseDecisionRecordError,
   type ReleaseDecisionVerificationBudget,
   readHistoricalReleaseDecision,
+  verifyHistoricalReleaseDecisionEvaluations,
 } from "@proofstack/core";
 import type { PoolClient } from "pg";
+import { readPostgresPolicyEvaluationJobForRequestOnClient } from "./postgres-policy-evaluation-job-readers.js";
+import { readPostgresPolicyEvaluationResultOnClient } from "./postgres-policy-result-readers.js";
+import {
+  readPostgresPolicySnapshotOnClient,
+  readPostgresPolicySnapshotPageOnClient,
+} from "./postgres-policy-snapshot-readers.js";
 import { readPostgresReleaseDecisionInputOnClient } from "./postgres-release-decision-input-repository.js";
 
-/** Uses the caller's already-authorized transaction and bound scope for both owning reads. */
+/** Uses the caller's already-authorized transaction for original inputs and evaluation evidence. */
 export async function readPostgresHistoricalReleaseDecisionOnClient(
   client: Pick<PoolClient, "query">,
   scope: EvidenceScope,
   reference: ReleaseDecisionReference,
   budget: ReleaseDecisionVerificationBudget,
 ) {
-  return readHistoricalReleaseDecision({
+  const record = await readHistoricalReleaseDecision({
     scope,
     reference,
     budget,
@@ -33,4 +40,20 @@ export async function readPostgresHistoricalReleaseDecisionOnClient(
         readPostgresReleaseDecisionInputOnClient(client, expected, id, meter),
     },
   });
+  if (record) {
+    await verifyHistoricalReleaseDecisionEvaluations(
+      record,
+      {
+        findJobForRequest: (expected, request) =>
+          readPostgresPolicyEvaluationJobForRequestOnClient(client, expected, request),
+        findSnapshot: (expected) => readPostgresPolicySnapshotOnClient(client, expected),
+        readSnapshotPage: (expected, index) =>
+          readPostgresPolicySnapshotPageOnClient(client, expected, index),
+        findResult: (expected, jobId, pageSet) =>
+          readPostgresPolicyEvaluationResultOnClient(client, expected, jobId, pageSet),
+      },
+      budget,
+    );
+  }
+  return record;
 }
