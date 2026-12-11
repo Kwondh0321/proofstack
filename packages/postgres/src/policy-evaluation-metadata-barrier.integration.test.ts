@@ -249,6 +249,8 @@ describe("complete policy metadata publication barrier", () => {
       "proofstack_release_decision_inputs",
       "proofstack_release_decision_input_sources",
       "proofstack_release_decision_input_plans",
+      // Final historical decisions are C4 outputs and have no runtime write grants.
+      "proofstack_release_decisions",
     ];
     const tables = await admin.query<{ name: string; partition: boolean }>(
       `SELECT c.relname AS name, c.relispartition AS partition

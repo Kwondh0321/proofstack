@@ -50,6 +50,10 @@ import type {
 } from "@proofstack/contracts";
 import {
   encodePolicyEvaluationJobHistoryEntry,
+  encodeReleaseDecisionDefinition,
+  RELEASE_DECISION_ALGORITHM_VERSION,
+  RELEASE_DECISION_SCHEMA_VERSION,
+  ReleaseDecisionDefinitionSchema,
   InteractionCaptureManifestSchema,
   PolicyEvaluationJobSnapshotSchema,
   PolicyEvaluationJobStatusSchema,
@@ -170,6 +174,7 @@ import {
   PostgresReleaseApprovalRepository,
   PostgresReleaseServiceCredentialRepository,
   PostgresReleaseDecisionInputRepository,
+  readPostgresHistoricalReleaseDecisionOnClient,
   readPostgresReleaseDecisionReservationsOnClient,
   readPostgresReleaseServiceCredentialOnClient,
   provisionRuntimeRoles,
@@ -317,6 +322,7 @@ const EXPECTED_TABLES = [
   "proofstack_release_decision_input_plans",
   "proofstack_release_decision_input_sources",
   "proofstack_release_decision_inputs",
+  "proofstack_release_decisions",
   "proofstack_release_policies",
   "proofstack_release_policy_lifecycle_events",
   "proofstack_release_policy_lineage",
@@ -454,6 +460,58 @@ const approvalRecovery = (() => {
   return { original, successor, exception, revocation };
 })();
 const decisionInputRecovery = releaseDecisionInputRepositoryFixture("recovery_native_input", scope);
+const decisionHistoryRecovery = (() => {
+  const { request } = decisionInputRecovery;
+  const definition = ReleaseDecisionDefinitionSchema.parse({
+    decisionId: "decision_recovery_native",
+    scope,
+    input: {
+      decisionInputRequestId: request.decisionInputRequestId,
+      definitionSha256: request.definitionSha256,
+    },
+    candidate: request.candidate,
+    selection: request.selection,
+    mode: request.mode,
+    selectionState: "current",
+    authoritySnapshot: {
+      authoritySnapshotId: "snapshot_recovery_native_authority",
+      definitionSha256: "b".repeat(64),
+    },
+    algorithm: {
+      id: "proofstack.accountable-release-decision",
+      version: RELEASE_DECISION_ALGORITHM_VERSION,
+    },
+    publisher: request.publisher,
+    decidedAt: request.createdAt,
+    expiresAt: request.expiresAt,
+    rationale: "Retain a historical hold pending the original evaluations.",
+    disposition: "hold",
+    policies: request.evaluations.map((plan) => ({
+      policy: plan.request.policy,
+      request: {
+        evaluationRequestId: plan.request.evaluationRequestId,
+        definitionSha256: plan.requestSha256,
+      },
+      mode: plan.mode,
+      state: "unavailable",
+      reason: "request_missing",
+    })),
+  });
+  const canonical = Buffer.from(encodeReleaseDecisionDefinition({ scope, definition }));
+  const reference = {
+    decisionId: definition.decisionId,
+    definitionSha256: createHash("sha256").update(canonical).digest("hex"),
+  };
+  return {
+    reference,
+    canonical: canonical.toString("utf8"),
+    record: {
+      ...definition,
+      definitionSha256: reference.definitionSha256,
+      schemaVersion: RELEASE_DECISION_SCHEMA_VERSION,
+    },
+  };
+})();
 let decisionInputReservationReceipts: unknown;
 async function readDecisionInputReservationReceipts(pool: Pool) {
   return (
@@ -2461,6 +2519,26 @@ async function seedRecoverableReleasePolicyGraph(): Promise<void> {
     created: true,
     graph: decisionInputRecovery,
   });
+  await withExactScopeTransaction(sourcePool, scope, async (client) => {
+    const { record, canonical } = decisionHistoryRecovery;
+    await client.query(
+      `INSERT INTO public.proofstack_release_decisions
+         (tenant_id, project_id, environment_id, decision_id, definition_sha256,
+          input_id, input_sha256, canonical_utf8, record)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+      [
+        scope.tenantId,
+        scope.projectId,
+        scope.environmentId,
+        record.decisionId,
+        record.definitionSha256,
+        record.input.decisionInputRequestId,
+        record.input.definitionSha256,
+        canonical,
+        record,
+      ],
+    );
+  });
   decisionInputReservationReceipts = await readDecisionInputReservationReceipts(sourcePool);
   expect(decisionInputReservationReceipts).toHaveLength(
     decisionInputRecovery.request.evaluations.length,
@@ -4263,6 +4341,16 @@ describe("coordinated recovery rehearsal", () => {
         }),
       ),
     ).toEqual(decisionInputRecovery);
+    await expect(
+      withExactScopeTransaction(restoredPool, scope, (client) =>
+        readPostgresHistoricalReleaseDecisionOnClient(
+          client,
+          scope,
+          decisionHistoryRecovery.reference,
+          new ReleaseDecisionVerificationBudget(decisionInputRecovery.request.verificationLimits),
+        ),
+      ),
+    ).resolves.toEqual(decisionHistoryRecovery.record);
     const inputRetry = decisionInputVersion(decisionInputRecovery.request, {
       publisher: {
         ...decisionInputRecovery.request.publisher,

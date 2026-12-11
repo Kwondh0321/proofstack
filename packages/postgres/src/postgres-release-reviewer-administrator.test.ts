@@ -60,6 +60,11 @@ if (
   wire.serverVersion !== "16.15"
 )
   throw new Error("Invalid actual native fixture");
+const historyMigration = (await loadBundledMigrations()).find(
+  (item) => item.id === "0074_release_decision_history",
+);
+if (!historyMigration) throw new Error("Missing bundled decision history migration");
+const historyLedgerRow = { id: historyMigration.id, checksum: historyMigration.checksum };
 function fixture(name = "authority_new") {
   const captured = wire.cases.find((value) => value.name === name);
   if (!captured) throw new Error("Missing native case");
@@ -67,7 +72,12 @@ function fixture(name = "authority_new") {
     observations = example.queries.map((index) => {
       const observation = wire.observations[index];
       if (!observation) throw new Error("Missing native observation index");
-      return structuredClone(observation);
+      const current = structuredClone(observation);
+      if (
+        current.sql === "SELECT id, checksum FROM public.proofstack_schema_migrations ORDER BY id"
+      )
+        current.rows.push(historyLedgerRow);
+      return current;
     });
   const secret = generateBrowserSessionCredentials(),
     actor = wire.actor;
