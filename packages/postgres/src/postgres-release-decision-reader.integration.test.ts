@@ -13,7 +13,9 @@ import { Pool, type PoolClient } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { migrateDatabase } from "./migration-runner.js";
 import { PostgresReleaseDecisionInputRepository } from "./postgres-release-decision-input-repository.js";
+import { storeReleaseDecisionAndIntentOnClient } from "./postgres-release-decision-publication-storage.js";
 import { readPostgresHistoricalReleaseDecisionOnClient } from "./postgres-release-decision-reader.js";
+import { withExactReadCommittedScopeTransaction } from "./tenant-transaction.js";
 
 const { PROOFSTACK_TEST_DATABASE_URL: databaseUrl } = process.env;
 if (!databaseUrl) throw new Error("PROOFSTACK_TEST_DATABASE_URL is required");
@@ -152,6 +154,88 @@ beforeAll(async () => {
 afterAll(async () => pool.end());
 
 describe("native historical release decision read", () => {
+  it("returns the same immutable receipt to concurrent exact retries on separate clients", async () => {
+    const entry = await fixture("concurrent");
+    const expected = { scope: entry.scope, reference: entry.reference };
+    const publish = () =>
+      withExactReadCommittedScopeTransaction(pool, entry.scope, (client) =>
+        storeReleaseDecisionAndIntentOnClient(client, { expected, record: entry.record }),
+      );
+    const results = await Promise.all([publish(), publish()]);
+    expect(results.filter(({ created }) => created)).toHaveLength(1);
+    expect(results.map(({ record }) => record)).toEqual([entry.record, entry.record]);
+  });
+  it("stores a decision with one event and reuses the first receipt on an exact retry", async () => {
+    const entry = await fixture("stored");
+    const expected = { scope: entry.scope, reference: entry.reference };
+    await scoped(entry.scope, async (client) => {
+      await expect(
+        storeReleaseDecisionAndIntentOnClient(client, { expected, record: entry.record }),
+      ).resolves.toEqual({ created: true, record: entry.record });
+      const retry = rawRecord({
+        ...entry.definition,
+        decidedAt: "2026-10-15T12:03:00.000001Z",
+        publisher: { ...entry.definition.publisher, credentialId: "credential_retry" },
+      });
+      await expect(
+        storeReleaseDecisionAndIntentOnClient(client, {
+          expected: { scope: entry.scope, reference: retry.reference },
+          record: retry.record,
+        }),
+      ).resolves.toEqual({ created: false, record: entry.record });
+      const changed = rawRecord({ ...entry.definition, rationale: "Different release intent" });
+      await expect(
+        storeReleaseDecisionAndIntentOnClient(client, {
+          expected: { scope: entry.scope, reference: changed.reference },
+          record: changed.record,
+        }),
+      ).rejects.toThrow();
+      const event = await client.query(
+        `SELECT payload FROM public.proofstack_outbox
+         WHERE tenant_id=$1 AND aggregate_type='release_decision' AND aggregate_id=$2`,
+        [entry.scope.tenantId, entry.record.decisionId],
+      );
+      expect(event.rows).toEqual([
+        {
+          payload: {
+            projectId: entry.scope.projectId,
+            environmentId: entry.scope.environmentId,
+            ...entry.reference,
+            decidedAt: entry.record.decidedAt,
+          },
+        },
+      ]);
+    });
+  });
+
+  it("rolls back the decision if the outbox key already has a conflicting event", async () => {
+    const entry = await fixture("eventconflict");
+    await scoped(entry.scope, async (client) => {
+      await client.query(
+        `INSERT INTO public.proofstack_outbox
+         (tenant_id,event_type,aggregate_type,aggregate_id,schema_version,payload,created_at)
+         VALUES ($1,'release.decision.recorded','release_decision',$2,'0.1','{}',now())`,
+        [entry.scope.tenantId, entry.record.decisionId],
+      );
+      await client.query("SAVEPOINT before_decision");
+      await expect(
+        storeReleaseDecisionAndIntentOnClient(client, {
+          expected: { scope: entry.scope, reference: entry.reference },
+          record: entry.record,
+        }),
+      ).rejects.toMatchObject({ code: "23505" });
+      await client.query("ROLLBACK TO SAVEPOINT before_decision");
+      await expect(
+        readPostgresHistoricalReleaseDecisionOnClient(
+          client,
+          entry.scope,
+          entry.reference,
+          entry.budget(),
+        ),
+      ).resolves.toBeNull();
+    });
+  });
+
   it("rejects an evaluated finding when the owning job was never recorded", async () => {
     const entry = await fixture("missingjob", true);
     await insert(pool, entry);

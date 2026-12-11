@@ -13,6 +13,10 @@ import { describe, expect, it, vi } from "vitest";
 import { MemoryReleaseDecisionInputRepository } from "../testing/memory-release-decision-input-repository.js";
 import { releaseDecisionInputRepositoryFixture } from "../testing/release-decision-input-repository-fixtures.js";
 import {
+  buildReleaseDecisionOutboxIntent,
+  releaseDecisionPublicationRetryIntent,
+} from "./release-decision-publication-intent.js";
+import {
   InvalidReleaseDecisionRecordError,
   readHistoricalReleaseDecision,
   validateReleaseDecisionRecord,
@@ -91,6 +95,61 @@ function rehashDecision(
     record: { ...definition, definitionSha256, schemaVersion },
   };
 }
+
+describe("release decision publication identity", () => {
+  it.each(vectors)("derives the exact metadata-only event for $name", (vector) => {
+    const input = fixture(vector);
+    const { record } = input;
+    expect(buildReleaseDecisionOutboxIntent(input)).toEqual({
+      schemaVersion: "0.1",
+      eventType: "release.decision.recorded",
+      aggregateType: "release_decision",
+      aggregateId: record.decisionId,
+      tenantId: record.scope.tenantId,
+      createdAt: record.decidedAt,
+      payload: {
+        projectId: record.scope.projectId,
+        environmentId: record.scope.environmentId,
+        decisionId: record.decisionId,
+        definitionSha256: record.definitionSha256,
+        decidedAt: record.decidedAt,
+      },
+    });
+  });
+
+  it("retains the exact decision cut and rejects a changed body under its original digest", () => {
+    const decidedAt = "2026-10-15T12:02:00.000001000001Z";
+    const input = rehashDecision(firstFixture(), { decidedAt });
+    const event = buildReleaseDecisionOutboxIntent(input);
+    expect(event.createdAt).toBe(decidedAt);
+    expect(event.payload.decidedAt).toBe(decidedAt);
+    input.record.rationale = "Modified after publication";
+    expect(() => buildReleaseDecisionOutboxIntent(input)).toThrow(
+      InvalidReleaseDecisionRecordError,
+    );
+  });
+
+  it("preserves retry identity across fresh authentication and derived cut changes", () => {
+    const input = firstFixture();
+    const { publisher } = input.record;
+    const fresh = rehashDecision(input, {
+      decidedAt: "2026-10-15T12:03:00.000001Z",
+      publisher: { ...publisher, credentialId: "credential_new", requestId: "request-new" },
+    });
+    const original = releaseDecisionPublicationRetryIntent(input.record);
+    expect(fresh.record.definitionSha256).not.toBe(input.record.definitionSha256);
+    expect(releaseDecisionPublicationRetryIntent(fresh.record)).toEqual(original);
+    for (const change of [
+      { rationale: "Different release intent" },
+      { input: { ...input.record.input, definitionSha256: "f".repeat(64) } },
+      { publisher: { ...publisher, principalId: "principal_different" } },
+    ]) {
+      expect(
+        releaseDecisionPublicationRetryIntent(rehashDecision(input, change).record),
+      ).not.toEqual(original);
+    }
+  });
+});
 
 describe("historical release decision record integrity", () => {
   it.each(vectors)("retains the original $name record and digest", (vector) => {

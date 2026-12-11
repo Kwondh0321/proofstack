@@ -15,6 +15,13 @@ evaluated finding, the reader resolves the original job by its request and recom
 result at the decision cut. Every retained original rule outcome must match. Unavailable findings
 retain their historical state even if an evaluation completed later.
 
+The publication envelope binds the exact decision reference, scope and lexical decision cut.
+The retry identity binds the original request and accountable publisher without replacing the
+original authentication receipt or decision cut. The internal storage adapter inserts the record
+and its event in a single SQL statement. An outbox key collision rolls back that statement. An
+exact retry verifies the retained event before returning the first receipt. The adapter requires
+the caller's exact READ COMMITTED scope and a separately authorized, guarded publication context.
+
 The native integration suite uses an isolated PostgreSQL database and fixture inserts to exercise
 tenant collisions, row isolation, immutable history, wrong canonical material and missing inputs.
 Production publication still requires the guarded publisher, canonical outbox intent, owning
