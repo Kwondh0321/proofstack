@@ -15,6 +15,7 @@ import {
 } from "@proofstack/identity";
 import type { PoolClient } from "pg";
 import { describe, expect, it, vi } from "vitest";
+import { readGuardedReleaseDecisionPublisherSourcesOnClient } from "./postgres-release-decision-publisher-sources.js";
 import {
   PostgresReleaseOidcMutationError,
   recheckPostgresReleaseOidcMutationOnClient,
@@ -105,6 +106,7 @@ async function fixture(operation: ReleaseMutationOperation = "record_approval") 
     bindings: [structuredClone(binding)] as Row[],
     sessionGuards: [{ acquired: true }] as Row[],
     bindingGuards: [{ acquired: true }] as Row[],
+    decisionGuards: [{ input_held: true, selection_held: false }] as Row[],
     clocks: [{ captured_at: "2026-10-16T09:10:00.123456Z" }] as Row[],
     failAt: "",
     failure: new Error("isolated owning database failure"),
@@ -118,6 +120,8 @@ async function fixture(operation: ReleaseMutationOperation = "record_approval") 
     if (sql.includes("FROM public.proofstack_browser_sessions"))
       return { rows: state.sessionRows[state.sessionReads++] ?? [] };
     if (sql.includes("FROM public.proofstack_oidc_bindings")) return { rows: state.bindings };
+    if (sql.includes("try_lock_release_decision_input")) return { rows: state.decisionGuards };
+    if (sql.includes("proofstack_read_release_decision_input")) return { rows: [{ value: null }] };
     if (sql.includes("clock_timestamp()")) return { rows: state.clocks };
     throw new Error("Unexpected native SQL");
   });
@@ -137,6 +141,62 @@ async function fixture(operation: ReleaseMutationOperation = "record_approval") 
     client,
   };
 }
+
+describe("guarded release decision publisher source admission", () => {
+  const input = {
+    decisionInputRequestId: "input_native_publisher",
+    definitionSha256: "a".repeat(64),
+  };
+
+  it("authenticates the same publication request before any database lookup", async () => {
+    const { input: authentication, client, query } = await fixture("publish_decision");
+    const readInput = vi.fn(() => input);
+    await expect(
+      readGuardedReleaseDecisionPublisherSourcesOnClient(client, {
+        ...authentication,
+        requestId: "another-request",
+        get input() {
+          return readInput();
+        },
+      }),
+    ).rejects.toBeInstanceOf(InvalidReleaseMutationAuthenticationError);
+    expect(readInput).not.toHaveBeenCalled();
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it("rejects a contended target guard before reading the decision input", async () => {
+    const { input: authentication, client, query } = await fixture("publish_decision");
+    await expect(
+      readGuardedReleaseDecisionPublisherSourcesOnClient(client, {
+        ...authentication,
+        input,
+      }),
+    ).rejects.toMatchObject({ reason: "source_read_failed" });
+    expect(query.mock.calls.some(([sql]) => sql.includes("try_lock_release_decision_input"))).toBe(
+      true,
+    );
+    expect(
+      query.mock.calls.some(([sql]) => sql.includes("proofstack_read_release_decision_input")),
+    ).toBe(false);
+  });
+
+  it("rejects an unavailable exact original input after acquiring both guards", async () => {
+    const { state, input: authentication, client, query } = await fixture("publish_decision");
+    state.decisionGuards = [{ input_held: true, selection_held: true }];
+    await expect(
+      readGuardedReleaseDecisionPublisherSourcesOnClient(client, {
+        ...authentication,
+        input,
+      }),
+    ).rejects.toMatchObject({ reason: "source_read_failed" });
+    expect(
+      query.mock.calls.some(([sql]) => sql.includes("proofstack_read_release_decision_input")),
+    ).toBe(true);
+    expect(
+      query.mock.calls.some(([sql]) => sql.includes("proofstack_read_release_selection_root")),
+    ).toBe(false);
+  });
+});
 function tainted(value: Awaited<ReturnType<typeof fixture>>) {
   expect(() => value.input.budget.snapshot()).toThrow(ReleaseDecisionVerificationBudgetError);
 }
