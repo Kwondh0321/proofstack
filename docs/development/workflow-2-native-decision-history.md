@@ -26,14 +26,15 @@ The publisher source reader rechecks the original OIDC session or private servic
 holds its guards on the same client. It locks and reads the exact original input and complete
 installation target selection, checks the active publisher list and candidate target, and rejects
 candidate or policy authors as publishers. This step requires a valid input and live credential at
-the captured native cut. Evaluator independence, current approval and control authority, and the
-final guarded publication are separate requirements.
+the captured native cut.
 
 The original evaluation actor reader recomputes the retained result and routes reads for sealed
 source records through the owning policy readers. It compares each full-body digest and original
-receipt instant before extracting fixed actor fields. Missing actor-bearing evidence leaves the
-evaluator inventory incomplete. The caller must require complete provenance and compare it with
-the verified publisher before committing a decision.
+receipt instant before extracting fixed actor fields. The independent publisher reader takes the
+policy metadata guard and checks the migration ledger on the same client. It follows every planned
+request from the retained input to its exact completed job, snapshot and result. It rejects an
+unavailable evaluation, an incomplete evaluator inventory or a publisher present in any original
+evaluator inventory. Current approval and control authority are still required for final publication.
 
 The native integration suite uses an isolated PostgreSQL database and fixture inserts to exercise
 tenant collisions, row isolation, immutable history, wrong canonical material and missing inputs.
