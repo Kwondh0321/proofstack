@@ -48,7 +48,12 @@ and acquires all referenced artifact guards before reading catalog rows. It read
 catalog once and returns only the sanitized metadata, ownership and validated full-record digest.
 Missing or mismatched catalogs remain explicit. Content verification runs separately outside the
 guarded transaction. A later publication step must compare that verified content's catalog and
-receipt with the guarded observation.
+receipt with the guarded observation. The content reader releases the discovery transaction before
+opening any object, reserves bytes before the read, and requires the publisher's artifact capability
+at discovery and recheck. Its process-local capture binds the authenticated request and original
+verification budget. Final acquisition pairs it with fresh guarded catalogs by exact approval digest,
+control index and descriptor. Current controls and review authority still need evaluation before a
+decision can be written.
 
 The native integration suite uses an isolated PostgreSQL database and fixture inserts to exercise
 tenant collisions, row isolation, immutable history, wrong canonical material and missing inputs.
