@@ -92,12 +92,18 @@ export async function readGuardedReleaseDecisionPolicyCutOnClient(
       }
       sources.push({ reference, policy, terminal, successor });
     }
-    const { rows } = await client.query<{ captured_at: unknown }>(
-      `SELECT to_char(clock_timestamp() AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS captured_at`,
+    const { rows } = await client.query<{ captured_at: unknown; recovery_epoch: unknown }>(
+      `SELECT to_char(clock_timestamp() AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS captured_at,
+         public.proofstack_current_replay_recovery_epoch()::text AS recovery_epoch`,
     );
     budget.observe(rows);
     if (rows.length !== 1) throw new InvalidReleaseDecisionRecordError();
     const capturedAt = PolicyEvaluationTimeSchema.parse(rows[0]?.captured_at);
+    const epochText = rows[0]?.recovery_epoch;
+    if (typeof epochText !== "string" || !/^(0|[1-9][0-9]{0,15})$/.test(epochText))
+      throw new InvalidReleaseDecisionRecordError();
+    const recoveryEpoch = Number(epochText);
+    if (!Number.isSafeInteger(recoveryEpoch)) throw new InvalidReleaseDecisionRecordError();
     const cut = policyEvaluationTimestampOrderKey(capturedAt);
     if (
       cut < policyEvaluationTimestampOrderKey(admitted.capturedAt) ||
@@ -130,7 +136,22 @@ export async function readGuardedReleaseDecisionPolicyCutOnClient(
         policyEvaluationTimestampOrderKey(policy.expiresAt) <= cut ? "expired" : "current";
       return { ...source, state };
     });
-    return { ...admitted, capturedAt, selectionState: selection.state, policySources };
+    const originalEvidence = admitted.originalEvidence.map((evidence) => {
+      const epoch = evidence.evaluation.recoveryEpoch;
+      if (epoch > recoveryEpoch) throw new InvalidReleaseDecisionRecordError();
+      return {
+        ...evidence,
+        epochState: epoch === recoveryEpoch ? ("current" as const) : ("stale" as const),
+      };
+    });
+    return {
+      ...admitted,
+      capturedAt,
+      recoveryEpoch,
+      selectionState: selection.state,
+      policySources,
+      originalEvidence,
+    };
   } catch (cause) {
     return budget.rejectSourceRead(cause);
   }

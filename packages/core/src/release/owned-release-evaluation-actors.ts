@@ -22,7 +22,7 @@ function readPrincipal(record: unknown, path: string): string {
 }
 
 /** Recompute the original result and derive actor fields from exact, retained owning records. */
-export async function readOwnedReleaseEvaluationActors(
+export async function readOwnedReleaseEvaluationEvidence(
   input: Parameters<typeof inspectOwnedPolicyEvaluation>[0],
   readRetained: (
     witness: PolicyEvaluationRecordWitness,
@@ -76,7 +76,7 @@ export async function readOwnedReleaseEvaluationActors(
         if (actor.role === "evaluation_actor") evaluatorPrincipalIds.add(actor.principalId);
       sources.push({ state: "observed", witness, actors });
     }
-    return ReleaseEvaluationActorProvenanceSchema.parse({
+    const actors = ReleaseEvaluationActorProvenanceSchema.parse({
       schemaVersion: RELEASE_EVALUATION_ACTOR_PROVENANCE_SCHEMA_VERSION,
       authorityBoundary: "original_evaluation_actors_only",
       scope: input.expected.scope,
@@ -102,7 +102,19 @@ export async function readOwnedReleaseEvaluationActors(
       evaluationActorState: evaluatorInventoryComplete ? "complete" : "unavailable",
       evaluatorPrincipalIds: [...evaluatorPrincipalIds].sort(),
     });
+    return {
+      actors,
+      evaluation: owned.evaluation,
+      decidingAttempt: owned.decidingAttempt,
+      prerequisites: owned.prerequisites,
+    };
   } catch (cause) {
     return budget.rejectSourceRead(cause);
   }
+}
+
+export async function readOwnedReleaseEvaluationActors(
+  ...args: Parameters<typeof readOwnedReleaseEvaluationEvidence>
+) {
+  return (await readOwnedReleaseEvaluationEvidence(...args)).actors;
 }

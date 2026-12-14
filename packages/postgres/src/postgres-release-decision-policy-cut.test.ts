@@ -45,6 +45,7 @@ const admission = {
   scope,
   receipt: { principalId: "publisher_one" },
   selectionSource,
+  originalEvidence: [{ evaluation: { recoveryEpoch: 2 } }],
   graph: {
     candidate: { target: candidateTarget },
     request: { selection, expiresAt: validUntil },
@@ -52,7 +53,7 @@ const admission = {
   },
 };
 
-function run(cut = beforeExpiry, acquired = true) {
+function run(cut = beforeExpiry, acquired = true, epoch = "2") {
   const budget = new ReleaseDecisionVerificationBudget({
     maxAcquisitionRecords: 50,
     maxAcquisitionRecordBytes: 16384,
@@ -61,7 +62,7 @@ function run(cut = beforeExpiry, acquired = true) {
   const query = vi
     .fn()
     .mockResolvedValueOnce({ rows: [{ acquired }] })
-    .mockResolvedValueOnce({ rows: [{ captured_at: cut }] });
+    .mockResolvedValueOnce({ rows: [{ captured_at: cut, recovery_epoch: epoch }] });
   const client = { query } as unknown as PoolClient;
   type Args = Parameters<typeof readGuardedReleaseDecisionPolicyCutOnClient>;
   const options = { budget } as Args[1];
@@ -88,6 +89,8 @@ it("reads guarded policy sources before resolving selection one microsecond befo
   const { client, query, result, budget } = run();
   await expect(result).resolves.toMatchObject({
     capturedAt: beforeExpiry,
+    recoveryEpoch: 2,
+    originalEvidence: [{ epochState: "current", evaluation: { recoveryEpoch: 2 } }],
     policySources: [{ state: "current", reference: policyReference }],
   });
   expect(readers.lifecycle).toHaveBeenCalledExactlyOnceWith(client, scope, "version_one");
@@ -161,4 +164,20 @@ it("stops before any policy read when its native guard cannot be acquired", asyn
   });
   expect(readers.policy).not.toHaveBeenCalled();
   expect(readers.lifecycle).not.toHaveBeenCalled();
+});
+
+it("preserves an older completed result as stale and rejects an impossible future epoch", async () => {
+  await expect(run(beforeExpiry, true, "3").result).resolves.toMatchObject({
+    recoveryEpoch: 3,
+    originalEvidence: [{ epochState: "stale", evaluation: { recoveryEpoch: 2 } }],
+  });
+  await expect(run(beforeExpiry, true, "1").result).rejects.toMatchObject({
+    reason: "source_read_failed",
+  });
+});
+
+it("rejects an out-of-range row without rounding the native epoch", async () => {
+  await expect(run(beforeExpiry, true, "9007199254740993").result).rejects.toMatchObject({
+    reason: "source_read_failed",
+  });
 });

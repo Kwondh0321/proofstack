@@ -61,6 +61,11 @@ after those reads, and re-evaluates installation selection and publisher authori
 It rejects the exact original-input or publisher-credential expiry boundary. Withdrawn,
 superseded, expired and unavailable policies remain explicit inputs to the decision engine.
 
+The final cut reads the recovery epoch under the existing metadata guard. It retains each complete
+original job graph, snapshot pages, validated result, deciding attempt and sealed prerequisite facts
+alongside actor provenance. An older result stays historical and is marked stale for decision
+computation. A future result epoch or an invalid native epoch aborts acquisition.
+
 The native integration suite uses an isolated PostgreSQL database and fixture inserts to exercise
 tenant collisions, row isolation, immutable history, wrong canonical material and missing inputs.
 Production publication still requires the guarded publisher, canonical outbox intent, owning
