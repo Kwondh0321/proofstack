@@ -80,7 +80,9 @@ function options(): Parameters<typeof captureReleaseExceptionControlContent>[1] 
     scope,
     requestId: "request_one",
     input: { decisionInputRequestId: "input_one", definitionSha256: "d".repeat(64) },
-    authentication: {} as Parameters<typeof captureReleaseExceptionControlContent>[1]["authentication"],
+    authentication: {} as Parameters<
+      typeof captureReleaseExceptionControlContent
+    >[1]["authentication"],
     budget: new ReleaseDecisionVerificationBudget({
       maxAcquisitionRecords: 20,
       maxAcquisitionRecordBytes: 32768,
