@@ -117,6 +117,12 @@ export async function readGuardedReleaseDecisionPublisherSourcesOnClient(
       selectionState: census.state,
       capturedAt,
       credentialExpiresAt: expiresAt,
+      publisherArtifactCapabilities: ("credentialLimit" in identity
+        ? identity.grant.capabilities
+        : identity.grant.record.capabilities
+      ).filter(
+        (capability) => capability === "artifact:read" || capability === "artifact:read:restricted",
+      ),
     };
   } catch (cause) {
     return budget.rejectSourceRead(cause);

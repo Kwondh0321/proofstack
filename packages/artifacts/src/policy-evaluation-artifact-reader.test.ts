@@ -15,6 +15,7 @@ import { ArtifactProtectionError } from "./errors.js";
 import {
   inspectPolicyEvaluationArtifactCatalog,
   type PolicyEvaluationArtifactReadInput,
+  projectGuardedArtifactCatalog,
   readPolicyEvaluationArtifact,
 } from "./policy-evaluation-artifact-reader.js";
 import { MemoryArtifactCatalogRepository, MemoryArtifactObjectStore } from "./testing/index.js";
@@ -157,6 +158,8 @@ describe("transaction-ready catalog inspection", () => {
       },
       observation: { status: "content_pending" },
     });
+    expect(projectGuardedArtifactCatalog(raw)).toEqual(result.catalog);
+    expect(projectGuardedArtifactCatalog({ ...raw, objectKey: "" })).toBeNull();
     expect(h.find).not.toHaveBeenCalled();
     expect(h.get).not.toHaveBeenCalled();
     expect(h.decrypt).not.toHaveBeenCalled();
