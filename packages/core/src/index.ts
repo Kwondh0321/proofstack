@@ -175,6 +175,7 @@ export {
   inspectOwnedPolicyEvaluation,
   InvalidOwnedPolicyEvaluationError,
 } from "./release/owned-policy-evaluation.js";
+export { readOwnedReleaseEvaluationActors } from "./release/owned-release-evaluation-actors.js";
 export {
   ReleaseDecisionVerificationBudget,
   ReleaseDecisionVerificationBudgetError,

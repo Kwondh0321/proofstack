@@ -29,6 +29,12 @@ candidate or policy authors as publishers. This step requires a valid input and 
 the captured native cut. Evaluator independence, current approval and control authority, and the
 final guarded publication are separate requirements.
 
+The original evaluation actor reader recomputes the retained result and routes reads for sealed
+source records through the owning policy readers. It compares each full-body digest and original
+receipt instant before extracting fixed actor fields. Missing actor-bearing evidence leaves the
+evaluator inventory incomplete. The caller must require complete provenance and compare it with
+the verified publisher before committing a decision.
+
 The native integration suite uses an isolated PostgreSQL database and fixture inserts to exercise
 tenant collisions, row isolation, immutable history, wrong canonical material and missing inputs.
 Production publication still requires the guarded publisher, canonical outbox intent, owning
