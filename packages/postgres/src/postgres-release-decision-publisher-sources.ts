@@ -90,16 +90,17 @@ export async function readGuardedReleaseDecisionPublisherSourcesOnClient(
       cut >= policyEvaluationTimestampOrderKey(graph.request.expiresAt)
     )
       throw new InvalidReleaseDecisionRecordError();
+    const selectionSource = {
+      state: target.root ? ("complete" as const) : ("unavailable" as const),
+      records: target.records,
+      lifecycle: target.lifecycle,
+    };
     const census = resolveCapturedReleaseSelectionCensus({
       scope,
       reference: graph.request.selection,
       capturedAt,
       budget,
-      census: {
-        state: target.root ? "complete" : "unavailable",
-        records: target.records,
-        lifecycle: target.lifecycle,
-      },
+      census: selectionSource,
     });
     const active = census.active[0];
     if (
@@ -114,9 +115,16 @@ export async function readGuardedReleaseDecisionPublisherSourcesOnClient(
       scope,
       receipt,
       graph,
+      selectionSource,
       selectionState: census.state,
       capturedAt,
       credentialExpiresAt: expiresAt,
+      publisherArtifactCapabilities: ("credentialLimit" in identity
+        ? identity.grant.capabilities
+        : identity.grant.record.capabilities
+      ).filter(
+        (capability) => capability === "artifact:read" || capability === "artifact:read:restricted",
+      ),
     };
   } catch (cause) {
     return budget.rejectSourceRead(cause);

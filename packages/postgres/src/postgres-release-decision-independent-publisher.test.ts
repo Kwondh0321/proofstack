@@ -34,7 +34,7 @@ vi.mock("@proofstack/core", async (importOriginal) => ({
   readCompletePolicyEvaluationSnapshot: ports.snapshot,
 }));
 vi.mock("@proofstack/policy-evaluation", () => ({
-  readReleaseEvaluationActorProvenance: ports.actors,
+  readReleaseEvaluationEvidence: ports.actors,
 }));
 
 const scope = { tenantId: "tenant_one", projectId: "project_one", environmentId: "env_one" };
@@ -91,14 +91,20 @@ describe("release decision publisher evaluator separation on the retained client
     ports.snapshot.mockResolvedValue({ snapshot: {}, pageSet: {} });
     ports.result.mockResolvedValue({ id: "original_result" });
     ports.actors.mockResolvedValue({
-      evaluationActorState: "complete",
-      evaluatorPrincipalIds: ["principal_evaluator"],
+      actors: { evaluationActorState: "complete", evaluatorPrincipalIds: ["principal_evaluator"] },
+      evaluation: { id: "original_result" },
+      prerequisites: { originalPolicyState: "active" },
     });
   });
 
   it("checks every retained plan using the exact request ID and digest", async () => {
     await expect(run().promise).resolves.toMatchObject({
       originalActors: [expect.any(Object), expect.any(Object)],
+      originalEvidence: plans.map(({ request }) => ({
+        graph: { job: { jobId: request.evaluationRequestId } },
+        evaluation: { id: "original_result" },
+        prerequisites: { originalPolicyState: "active" },
+      })),
     });
     expect(ports.job.mock.calls).toEqual(
       plans.map(({ request, requestSha256 }) => [
@@ -118,10 +124,9 @@ describe("release decision publisher evaluator separation on the retained client
     ["a publisher who evaluated the subject", "complete", ["principal_publisher"]],
   ])("fails closed for %s", async (_description, evaluationActorState, evaluatorPrincipalIds) => {
     ports.actors.mockResolvedValueOnce({
-      evaluationActorState: "complete",
-      evaluatorPrincipalIds: ["principal_evaluator"],
+      actors: { evaluationActorState: "complete", evaluatorPrincipalIds: ["principal_evaluator"] },
     });
-    ports.actors.mockResolvedValueOnce({ evaluationActorState, evaluatorPrincipalIds });
+    ports.actors.mockResolvedValueOnce({ actors: { evaluationActorState, evaluatorPrincipalIds } });
     const { promise, budget } = run();
     await expect(promise).rejects.toMatchObject({ reason: "source_read_failed" });
     expect(ports.actors).toHaveBeenCalledTimes(2);
