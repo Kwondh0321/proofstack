@@ -210,6 +210,24 @@ function catalogRecord(value: unknown): ArtifactCatalogEntry | null {
   return JSON.parse(JSON.stringify(value)) as ArtifactCatalogEntry;
 }
 
+function projectCatalog(entry: ArtifactCatalogEntry): PolicyEvaluationArtifactCatalogObservation {
+  return {
+    metadata: structuredClone(entry.metadata),
+    ownership: entry.ownership ? structuredClone(entry.ownership) : null,
+    recordSha256: hash(canonical(entry)),
+  };
+}
+
+/** Project a trusted, scoped catalog read without exposing storage or encryption fields.
+ * The owning caller must hold the catalog guard and establish authorization before reading it.
+ */
+export function projectGuardedArtifactCatalog(
+  value: unknown,
+): PolicyEvaluationArtifactCatalogObservation | null {
+  const entry = catalogRecord(value);
+  return entry ? projectCatalog(entry) : null;
+}
+
 function capture(input: PolicyEvaluationArtifactReadInput): PolicyEvaluationArtifactReadInput {
   try {
     if (
@@ -286,11 +304,7 @@ function inspectCatalog(
     requireCapability(principal, "artifact:read:restricted");
   if (canonical(entry.metadata.contentReference) !== canonical(reference))
     return unavailable("reference_mismatch");
-  const catalog = {
-    metadata: structuredClone(entry.metadata),
-    ownership: entry.ownership ? structuredClone(entry.ownership) : null,
-    recordSha256: hash(canonical(entry)),
-  };
+  const catalog = projectCatalog(entry);
   const received = [
     entry.metadata.createdAt,
     entry.metadata.availableAt,
