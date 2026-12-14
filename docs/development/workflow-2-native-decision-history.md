@@ -36,6 +36,13 @@ request from the retained input to its exact completed job, snapshot and result.
 unavailable evaluation, an incomplete evaluator inventory or a publisher present in any original
 evaluator inventory. Current approval and control authority are still required for final publication.
 
+Review census acquisition takes the native approval and reviewer guards on that same client before
+enumerating exact normal approval and rule exception subjects. Subjects come from the original
+candidate, selection, policy rules and sealed evaluation. Each subject retains its complete approval
+and revocation history. The reader resolves each distinct reviewer's target root and lifecycle once
+and preserves absent roots. These inventories require current grant, credential and control checks
+before a publication cut can be resolved.
+
 The native integration suite uses an isolated PostgreSQL database and fixture inserts to exercise
 tenant collisions, row isolation, immutable history, wrong canonical material and missing inputs.
 Production publication still requires the guarded publisher, canonical outbox intent, owning
