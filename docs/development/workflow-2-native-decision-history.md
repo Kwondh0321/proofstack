@@ -43,6 +43,13 @@ and revocation history. The reader resolves each distinct reviewer's target root
 and preserves absent roots. These inventories require current grant, credential and control checks
 before a publication cut can be resolved.
 
+The exception control reader retains each original approval digest, control index and descriptor
+and acquires all referenced artifact guards before reading catalog rows. It reads each physical
+catalog once and returns only the sanitized metadata, ownership and validated full-record digest.
+Missing or mismatched catalogs remain explicit. Content verification runs separately outside the
+guarded transaction. A later publication step must compare that verified content's catalog and
+receipt with the guarded observation.
+
 The native integration suite uses an isolated PostgreSQL database and fixture inserts to exercise
 tenant collisions, row isolation, immutable history, wrong canonical material and missing inputs.
 Production publication still requires the guarded publisher, canonical outbox intent, owning
