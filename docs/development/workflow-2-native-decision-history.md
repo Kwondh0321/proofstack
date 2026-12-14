@@ -55,6 +55,12 @@ verification budget. Final acquisition pairs it with fresh guarded catalogs by e
 control index and descriptor. Current controls and review authority still need evaluation before a
 decision can be written.
 
+The policy-cut reader holds each original policy version's native guard before reading its
+record and terminal history. It verifies exact supersession lineage, obtains the database time
+after those reads, and re-evaluates installation selection and publisher authority at that cut.
+It rejects the exact original-input or publisher-credential expiry boundary. Withdrawn,
+superseded, expired and unavailable policies remain explicit inputs to the decision engine.
+
 The native integration suite uses an isolated PostgreSQL database and fixture inserts to exercise
 tenant collisions, row isolation, immutable history, wrong canonical material and missing inputs.
 Production publication still requires the guarded publisher, canonical outbox intent, owning
