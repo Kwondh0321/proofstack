@@ -95,6 +95,7 @@ export type {
   PolicyEvaluationSourceTransactions,
 } from "./recheck-captured-sources.js";
 export { PolicyEvaluationSourceRecheckError } from "./recheck-captured-sources.js";
+export { readReleaseEvaluationActorProvenance } from "./release-evaluation-actor-read.js";
 export type {
   PolicyRecordExpansion,
   PolicyRecordGraphRepositories,
