@@ -1,12 +1,12 @@
-import { readOwnedReleaseEvaluationActors } from "@proofstack/core";
+import { readOwnedReleaseEvaluationEvidence } from "@proofstack/core";
 import { type PolicyRecordGraphRepositories, readAndExpandPolicyRecord } from "./record-routing.js";
 
 /** The installed readers must use the caller's held transaction for publication checks. */
-export async function readReleaseEvaluationActorProvenance(
-  original: Parameters<typeof readOwnedReleaseEvaluationActors>[0],
+export async function readReleaseEvaluationEvidence(
+  original: Parameters<typeof readOwnedReleaseEvaluationEvidence>[0],
   repositories: PolicyRecordGraphRepositories,
 ) {
-  return readOwnedReleaseEvaluationActors(original, async (witness, request) => {
+  return readOwnedReleaseEvaluationEvidence(original, async (witness, request) => {
     const { maxAcquisitionRecords, maxAcquisitionRecordBytes } = request.limits;
     const observed = await readAndExpandPolicyRecord(
       {
@@ -20,4 +20,10 @@ export async function readReleaseEvaluationActorProvenance(
     );
     return observed.storage ?? null;
   });
+}
+
+export async function readReleaseEvaluationActorProvenance(
+  ...args: Parameters<typeof readReleaseEvaluationEvidence>
+) {
+  return (await readReleaseEvaluationEvidence(...args)).actors;
 }

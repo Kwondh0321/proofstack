@@ -1,10 +1,14 @@
 import { isDeepStrictEqual } from "node:util";
-import type { ReleaseEvaluationActorProvenance } from "@proofstack/contracts";
+import type {
+  PolicyEvaluationJobSnapshot,
+  PolicyEvaluationSnapshot,
+  PolicyEvaluationSnapshotPageSet,
+} from "@proofstack/contracts";
 import {
   InvalidReleaseDecisionRecordError,
   readCompletePolicyEvaluationSnapshot,
 } from "@proofstack/core";
-import { readReleaseEvaluationActorProvenance } from "@proofstack/policy-evaluation";
+import { readReleaseEvaluationEvidence } from "@proofstack/policy-evaluation";
 import type { PoolClient } from "pg";
 import type { Migration } from "./migrations.js";
 import { readPostgresPolicyEvaluationJobForRequestOnClient } from "./postgres-policy-evaluation-job-readers.js";
@@ -19,6 +23,12 @@ import {
   type PostgresPolicyMetadataCatalogues,
 } from "./postgres-policy-source-ports.js";
 import { readGuardedReleaseDecisionPublisherSourcesOnClient } from "./postgres-release-decision-publisher-sources.js";
+
+type OriginalEvidence = Awaited<ReturnType<typeof readReleaseEvaluationEvidence>> & {
+  readonly graph: PolicyEvaluationJobSnapshot;
+  readonly snapshot: PolicyEvaluationSnapshot;
+  readonly pageSet: PolicyEvaluationSnapshotPageSet;
+};
 
 /** Resolve publisher separation from the exact planned evaluations on the retained native client. */
 export async function readIndependentReleaseDecisionPublisherOnClient(
@@ -47,7 +57,7 @@ export async function readIndependentReleaseDecisionPublisherOnClient(
     );
     await sources.tryMetadataGuard();
     const { records } = createMetadata();
-    const originalActors: ReleaseEvaluationActorProvenance[] = [];
+    const originalEvidence: OriginalEvidence[] = [];
     for (const plan of graph.request.evaluations) {
       const request = {
         evaluationRequestId: plan.request.evaluationRequestId,
@@ -84,18 +94,23 @@ export async function readIndependentReleaseDecisionPublisherOnClient(
         readPostgresPolicyEvaluationResultOnClient(client, scope, job.jobId, sealed.pageSet),
       );
       if (!evaluation) throw new InvalidReleaseDecisionRecordError();
-      const actors = await readReleaseEvaluationActorProvenance(
+      const evidence = await readReleaseEvaluationEvidence(
         { expected, jobGraph: owning, ...sealed, evaluation, capturedAt, budget },
         records,
       );
+      const { actors } = evidence;
       if (
         actors.evaluationActorState !== "complete" ||
         actors.evaluatorPrincipalIds.includes(receipt.principalId)
       )
         throw new InvalidReleaseDecisionRecordError();
-      originalActors.push(actors);
+      originalEvidence.push({ ...evidence, ...sealed, graph: owning });
     }
-    return { ...admitted, originalActors };
+    return {
+      ...admitted,
+      originalEvidence,
+      originalActors: originalEvidence.map(({ actors }) => actors),
+    };
   } catch (cause) {
     return budget.rejectSourceRead(cause);
   }
