@@ -66,6 +66,11 @@ original job graph, snapshot pages, validated result, deciding attempt and seale
 alongside actor provenance. An older result stays historical and is marked stale for decision
 computation. A future result epoch or an invalid native epoch aborts acquisition.
 
+Before that cut the publisher guards each exact OIDC session named by an original rule-exception
+review. It derives and guards the owning identity binding, then reads the session again. Reused
+bindings are read once. Missing sessions and inactive grants remain available to the subsequent
+exception eligibility calculation as explicit observations.
+
 The native integration suite uses an isolated PostgreSQL database and fixture inserts to exercise
 tenant collisions, row isolation, immutable history, wrong canonical material and missing inputs.
 Production publication still requires the guarded publisher, canonical outbox intent, owning

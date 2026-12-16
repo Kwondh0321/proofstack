@@ -12,6 +12,7 @@ import {
   resolveCapturedReleaseSelectionCensus,
 } from "@proofstack/core";
 import { readReleaseExceptionControlObservationsOnClient } from "./postgres-release-exception-control-content.js";
+import { readReleaseExceptionReviewerSourcesOnClient } from "./postgres-release-exception-reviewer-sources.js";
 import {
   listPostgresReleasePolicyLifecycleEventsOnClient,
   readPostgresReleasePolicyOnClient,
@@ -92,6 +93,14 @@ export async function readGuardedReleaseDecisionPolicyCutOnClient(
       }
       sources.push({ reference, policy, terminal, successor });
     }
+    const exceptionReviewerSources = await readReleaseExceptionReviewerSourcesOnClient(
+      client,
+      scope,
+      admitted.approvals.flatMap(({ exceptions }) =>
+        exceptions.records.map(({ reviewer }) => reviewer),
+      ),
+      budget,
+    );
     const { rows } = await client.query<{ captured_at: unknown; recovery_epoch: unknown }>(
       `SELECT to_char(clock_timestamp() AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS captured_at,
          public.proofstack_current_replay_recovery_epoch()::text AS recovery_epoch`,
@@ -151,6 +160,7 @@ export async function readGuardedReleaseDecisionPolicyCutOnClient(
       selectionState: selection.state,
       policySources,
       originalEvidence,
+      exceptionReviewerSources,
     };
   } catch (cause) {
     return budget.rejectSourceRead(cause);

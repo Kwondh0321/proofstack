@@ -45,6 +45,7 @@ const admission = {
   scope,
   receipt: { principalId: "publisher_one" },
   selectionSource,
+  approvals: [],
   originalEvidence: [{ evaluation: { recoveryEpoch: 2 } }],
   graph: {
     candidate: { target: candidateTarget },
