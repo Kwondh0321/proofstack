@@ -95,6 +95,7 @@ export { readPostgresHistoricalReleaseDecisionOnClient } from "./postgres-releas
 export { readIndependentReleaseDecisionPublisherOnClient } from "./postgres-release-decision-independent-publisher.js";
 export { readGuardedReleaseDecisionReviewCensusesOnClient } from "./postgres-release-decision-review-censuses.js";
 export { readGuardedReleaseDecisionPolicyCutOnClient } from "./postgres-release-decision-policy-cut.js";
+export { readReleaseDecisionExceptionQuorumsOnClient } from "./postgres-release-decision-exception-quorums.js";
 export { readGuardedReleaseExceptionControlCatalogsOnClient } from "./postgres-release-exception-control-catalogs.js";
 export {
   captureReleaseExceptionControlContent,

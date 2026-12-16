@@ -71,6 +71,11 @@ review. It derives and guards the owning identity binding, then reads the sessio
 bindings are read once. Missing sessions and inactive grants remain available to the subsequent
 exception eligibility calculation as explicit observations.
 
+The exception quorum reader applies the requirement from the exact installation selection to a
+known waivable violation from a current, applicable evaluation. It binds the retained exception
+approvals to their original reviewers, current authority histories and the associated control
+observations. Reviewer basis verification and final decision publication remain separate gates.
+
 The native integration suite uses an isolated PostgreSQL database and fixture inserts to exercise
 tenant collisions, row isolation, immutable history, wrong canonical material and missing inputs.
 Production publication still requires the guarded publisher, canonical outbox intent, owning
