@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { ownedPolicyEvaluationFixture } from "../testing/owned-policy-evaluation-fixture.js";
 import { inspectOwnedPolicyEvaluation } from "./owned-policy-evaluation.js";
-import { readOwnedReleaseEvaluationActors } from "./owned-release-evaluation-actors.js";
+import {
+  readOwnedReleaseEvaluationActors,
+  readOwnedReleaseEvaluationEvidence,
+} from "./owned-release-evaluation-actors.js";
 
 async function fixture() {
   const original = await ownedPolicyEvaluationFixture();
@@ -21,11 +24,15 @@ async function fixture() {
 describe("owning original evaluation actor provenance", () => {
   it("retains original roots and the evaluator, and reports incomplete evaluator evidence", async () => {
     const { original, records, read } = await fixture();
-    const actors = await readOwnedReleaseEvaluationActors(original, read);
+    const { actors, evaluation, decidingAttempt, prerequisites } =
+      await readOwnedReleaseEvaluationEvidence(original, read);
     expect(actors.candidate.authorPrincipalId).toBe(records.release_candidate.createdByPrincipalId);
     expect(actors.policy.authorPrincipalId).toBe(records.release_policy.publishedByPrincipalId);
     expect(actors.evaluatorPrincipalIds).toEqual([original.evaluation.recordedByPrincipalId]);
     expect(actors.evaluationActorState).toBe("unavailable");
+    expect(evaluation).toEqual(original.evaluation);
+    expect(decidingAttempt.mutationFence.attemptId).toBe(original.evaluation.attemptId);
+    expect(prerequisites).toEqual(inspectOwnedPolicyEvaluation(original).prerequisites);
     expect(read.mock.calls.every(([witness]) => witness.storage !== null)).toBe(true);
   });
 

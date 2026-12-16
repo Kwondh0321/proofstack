@@ -140,6 +140,7 @@ export * from "./release/release-policy-selection-repository.js";
 export * from "./release/release-selection-census.js";
 export * from "./release/release-reviewer-census.js";
 export * from "./release/captured-release-reviewer-eligibility.js";
+export { resolveCapturedRuleExceptionQuorum } from "./release/captured-rule-exception-quorum.js";
 export {
   releasePolicySelectionReference,
   releaseReviewerAuthorityReference,
@@ -175,7 +176,10 @@ export {
   inspectOwnedPolicyEvaluation,
   InvalidOwnedPolicyEvaluationError,
 } from "./release/owned-policy-evaluation.js";
-export { readOwnedReleaseEvaluationActors } from "./release/owned-release-evaluation-actors.js";
+export {
+  readOwnedReleaseEvaluationActors,
+  readOwnedReleaseEvaluationEvidence,
+} from "./release/owned-release-evaluation-actors.js";
 export {
   ReleaseDecisionVerificationBudget,
   ReleaseDecisionVerificationBudgetError,
